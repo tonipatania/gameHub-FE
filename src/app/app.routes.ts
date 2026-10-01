@@ -42,6 +42,20 @@ export const routes: Routes = [
       ),
   },
   {
+    // Pubbliche, senza guard: la informativa privacy e i termini devono essere leggibili anche
+    // prima di registrarsi (link dal form di registrazione).
+    path: 'privacy',
+    data: { doc: 'privacy' },
+    loadComponent: () =>
+      import('./features/legal/legal-page.component').then((m) => m.LegalPageComponent),
+  },
+  {
+    path: 'terms',
+    data: { doc: 'terms' },
+    loadComponent: () =>
+      import('./features/legal/legal-page.component').then((m) => m.LegalPageComponent),
+  },
+  {
     path: 'home',
     loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
     canActivate: [authGuard],

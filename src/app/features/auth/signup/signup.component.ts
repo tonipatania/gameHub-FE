@@ -96,6 +96,24 @@ import {
           }
         </label>
 
+        <label class="mb-6 flex items-start gap-2 text-sm text-slate-400">
+          <input
+            formControlName="acceptTerms"
+            type="checkbox"
+            class="mt-0.5 h-4 w-4 cursor-pointer accent-violet-500"
+          />
+          <span>
+            {{ i18n.t('auth.signup.acceptPrefix') }}
+            <a routerLink="/terms" target="_blank" class="gh-link">{{
+              i18n.t('auth.signup.acceptTerms')
+            }}</a>
+            {{ i18n.t('auth.signup.acceptAnd') }}
+            <a routerLink="/privacy" target="_blank" class="gh-link">{{
+              i18n.t('auth.signup.acceptPrivacy')
+            }}</a>
+          </span>
+        </label>
+
         <button
           type="submit"
           [disabled]="form.invalid || loading()"
@@ -147,6 +165,7 @@ export class SignupComponent {
         ],
       ],
       confirmPassword: ['', Validators.required],
+      acceptTerms: [false, Validators.requiredTrue],
     },
     { validators: passwordsMatchValidator },
   );
@@ -171,7 +190,7 @@ export class SignupComponent {
 
     this.loading.set(true);
 
-    const { confirmPassword, ...registration } = this.form.getRawValue();
+    const { confirmPassword, acceptTerms, ...registration } = this.form.getRawValue();
 
     this.auth.signup(registration).subscribe({
       next: () => {

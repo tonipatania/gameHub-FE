@@ -7,6 +7,8 @@ export const en: Record<string, string> = {
   'common.toastSuccess': 'Success',
   'common.toastError': 'Error',
   'common.toastInfo': 'Info',
+  'common.serverWaking':
+    'The server is starting up, it can take up to a minute. You can already fill in the form.',
 
   'nav.home': 'Home',
   'nav.games': 'Games',
@@ -291,4 +293,31 @@ export const en: Record<string, string> = {
     "Choose the interface language. By default we use your browser's language.",
   'settings.languageItalian': 'Italiano',
   'settings.languageEnglish': 'English',
+
+  'settings.deleteAccount.title': 'Delete account',
+  'settings.deleteAccount.description':
+    'Permanently delete your account and all linked data: reviews, replies, likes, follows, wishlist and notifications. This cannot be undone.',
+  'settings.deleteAccount.open': 'Delete my account',
+  'settings.deleteAccount.confirmPrompt': 'To confirm, enter your password.',
+  'settings.deleteAccount.passwordLabel': 'Password',
+  'settings.deleteAccount.cancel': 'Cancel',
+  'settings.deleteAccount.confirm': 'Delete permanently',
+  'settings.deleteAccount.confirming': 'Deleting...',
+  'settings.deleteAccount.success': 'Your account has been deleted.',
+  'settings.deleteAccount.wrongPassword': 'Incorrect password.',
+  'settings.deleteAccount.adminBlocked': 'Administrator accounts cannot be deleted.',
+  'settings.deleteAccount.tooManyAttempts': 'Too many failed attempts, try again in a few minutes.',
+  'settings.deleteAccount.genericError': 'Deletion failed, please try again later.',
+  'settings.legalTitle': 'Legal information',
+  'settings.legalDescription': 'How we handle your data and the rules for using the service.',
+
+  'legal.privacy': 'Privacy Policy',
+  'legal.terms': 'Terms of Service',
+  'legal.lastUpdated': 'Last updated: {date}',
+  'legal.login': 'Go to login',
+
+  'auth.signup.acceptPrefix': 'I have read and accept the',
+  'auth.signup.acceptTerms': 'Terms of Service',
+  'auth.signup.acceptAnd': 'and the',
+  'auth.signup.acceptPrivacy': 'Privacy Policy',
 };

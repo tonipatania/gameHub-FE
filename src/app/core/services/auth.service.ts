@@ -56,13 +56,23 @@ export class AuthService {
     );
   }
 
+  /**
+   * Elimina l'account dell'utente loggato (serve la password come conferma). A cancellazione
+   * riuscita la sessione locale viene chiusa: il token e' gia' stato revocato dal backend, quindi
+   * non serve (e non funzionerebbe piu') chiamare /logout. La navigazione la decide il chiamante.
+   */
+  deleteAccount(password: string): Observable<string> {
+    return this.http
+      .delete(`${environment.apiUrl}/user/account`, {
+        body: { password },
+        responseType: 'text',
+      })
+      .pipe(tap(() => this.clearSession()));
+  }
+
   logout(): void {
     const token = this.getToken();
-    if (isPlatformBrowser(this.platformId)) {
-      sessionStorage.removeItem(STORAGE_KEY);
-      sessionStorage.removeItem(TOKEN_KEY);
-    }
-    this.currentUser.set(null);
+    this.clearSession();
     this.router.navigate(['/login']);
 
     if (token) {
@@ -91,6 +101,14 @@ export class AuthService {
       return null;
     }
     return sessionStorage.getItem(TOKEN_KEY);
+  }
+
+  private clearSession(): void {
+    if (isPlatformBrowser(this.platformId)) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+    }
+    this.currentUser.set(null);
   }
 
   private setUser(username: string, token: string): void {

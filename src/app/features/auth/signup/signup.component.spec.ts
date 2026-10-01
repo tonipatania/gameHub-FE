@@ -45,7 +45,7 @@ describe('SignupComponent', () => {
     email: 'a@b.com',
     password: 'Password!',
   };
-  const validFormValue = { ...validPayload, confirmPassword: 'Password!' };
+  const validFormValue = { ...validPayload, confirmPassword: 'Password!', acceptTerms: true };
 
   it('should create with an invalid empty form', () => {
     const fixture = create();
@@ -65,6 +65,7 @@ describe('SignupComponent', () => {
       email: 'not-an-email',
       password: 'ab',
       confirmPassword: 'ab',
+      acceptTerms: true,
     });
     expect(fixture.componentInstance.form.invalid).toBe(true);
   });
@@ -97,5 +98,25 @@ describe('SignupComponent', () => {
     req.flush('username already taken', { status: 409, statusText: 'Conflict' });
 
     expect(toastErrorSpy).toHaveBeenCalledWith('username already taken');
+  });
+  it('is invalid until the terms and privacy policy are accepted, and never sends the flag', () => {
+    const fixture = create();
+    fixture.componentInstance.form.setValue({ ...validFormValue, acceptTerms: false });
+    expect(fixture.componentInstance.form.invalid).toBe(true);
+
+    fixture.componentInstance.onSubmit();
+    httpMock.expectNone(() => true);
+
+    fixture.componentInstance.form.controls.acceptTerms.setValue(true);
+    expect(fixture.componentInstance.form.valid).toBe(true);
+  });
+
+  it('links to the terms and the privacy policy', () => {
+    const fixture = create();
+    const hrefs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map(
+      (a) => a.getAttribute('href'),
+    );
+    expect(hrefs).toContain('/terms');
+    expect(hrefs).toContain('/privacy');
   });
 });

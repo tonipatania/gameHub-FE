@@ -7,6 +7,8 @@ export const it: Record<string, string> = {
   'common.toastSuccess': 'Fatto',
   'common.toastError': 'Errore',
   'common.toastInfo': 'Info',
+  'common.serverWaking':
+    'Il server si sta avviando, può volerci fino a un minuto. Puoi già compilare il modulo.',
 
   'nav.home': 'Home',
   'nav.games': 'Giochi',
@@ -291,4 +293,31 @@ export const it: Record<string, string> = {
     "Scegli la lingua dell'interfaccia. Per impostazione predefinita usiamo la lingua del tuo browser.",
   'settings.languageItalian': 'Italiano',
   'settings.languageEnglish': 'English',
+
+  'settings.deleteAccount.title': 'Elimina account',
+  'settings.deleteAccount.description':
+    "Elimina definitivamente il tuo account e tutti i dati collegati: recensioni, risposte, like, follow, wishlist e notifiche. L'operazione non si può annullare.",
+  'settings.deleteAccount.open': 'Elimina il mio account',
+  'settings.deleteAccount.confirmPrompt': 'Per confermare, inserisci la tua password.',
+  'settings.deleteAccount.passwordLabel': 'Password',
+  'settings.deleteAccount.cancel': 'Annulla',
+  'settings.deleteAccount.confirm': 'Elimina definitivamente',
+  'settings.deleteAccount.confirming': 'Eliminazione...',
+  'settings.deleteAccount.success': 'Il tuo account è stato eliminato.',
+  'settings.deleteAccount.wrongPassword': 'Password non corretta.',
+  'settings.deleteAccount.adminBlocked': 'Gli account amministratore non possono essere eliminati.',
+  'settings.deleteAccount.tooManyAttempts': 'Troppi tentativi falliti, riprova tra qualche minuto.',
+  'settings.deleteAccount.genericError': 'Eliminazione non riuscita, riprova più tardi.',
+  'settings.legalTitle': 'Informazioni legali',
+  'settings.legalDescription': 'Come trattiamo i tuoi dati e le regole di utilizzo del servizio.',
+
+  'legal.privacy': 'Privacy Policy',
+  'legal.terms': 'Termini di servizio',
+  'legal.lastUpdated': 'Ultimo aggiornamento: {date}',
+  'legal.login': 'Vai al login',
+
+  'auth.signup.acceptPrefix': 'Ho letto e accetto i',
+  'auth.signup.acceptTerms': 'Termini di servizio',
+  'auth.signup.acceptAnd': 'e la',
+  'auth.signup.acceptPrivacy': 'Privacy Policy',
 };

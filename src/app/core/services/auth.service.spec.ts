@@ -160,4 +160,37 @@ describe('AuthService', () => {
 
     expect(result).toBe('done');
   });
+  it('deleteAccount sends the password in the DELETE body and clears the session on success', () => {
+    sessionStorage.setItem('gamehub_user', 'toni');
+    sessionStorage.setItem('gamehub_token', 'tok123');
+    const fresh = TestBed.runInInjectionContext(() => new AuthService());
+
+    fresh.deleteAccount('Password1!').subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/user/account`);
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.body).toEqual({ password: 'Password1!' });
+    req.flush('Account eliminato');
+
+    expect(fresh.isLoggedIn()).toBe(false);
+    expect(sessionStorage.getItem('gamehub_token')).toBeNull();
+    // il token e' gia' revocato dal backend: niente chiamata a /logout
+    httpMock.expectNone(`${environment.apiUrl}/logout`);
+  });
+
+  it('deleteAccount keeps the session when the server refuses (wrong password)', () => {
+    sessionStorage.setItem('gamehub_user', 'toni');
+    sessionStorage.setItem('gamehub_token', 'tok123');
+    const fresh = TestBed.runInInjectionContext(() => new AuthService());
+    let status = 0;
+
+    fresh.deleteAccount('wrong').subscribe({ error: (e) => (status = e.status) });
+
+    httpMock
+      .expectOne(`${environment.apiUrl}/user/account`)
+      .flush('Password non corretta', { status: 403, statusText: 'Forbidden' });
+
+    expect(status).toBe(403);
+    expect(fresh.isLoggedIn()).toBe(true);
+  });
 });

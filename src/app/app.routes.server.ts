@@ -36,6 +36,16 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    // il contenuto dipende dalla sessione (toolbar per chi e' loggato, intestazione minima per gli
+    // altri): prerenderizzata darebbe sempre la variante "ospite" e l'idratazione non combacerebbe
+    path: 'privacy',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'terms',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: 'login',
     renderMode: RenderMode.Prerender,
   },
