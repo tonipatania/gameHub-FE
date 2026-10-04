@@ -1,7 +1,7 @@
 # GameHub — Frontend
 
 Angular frontend for **GameHub**, a social network for video games, backed by the Spring Boot
-API in [`../LSMSD-Project`](../LSMSD-Project) (MongoDB + Neo4j).
+API in [`../gameHub-backend`](../gameHub-backend) (MongoDB + Neo4j).
 
 ## Stack
 
@@ -22,8 +22,9 @@ API in [`../LSMSD-Project`](../LSMSD-Project) (MongoDB + Neo4j).
 ## Prerequisites
 
 1. The Spring Boot backend running on `http://localhost:8080` (see
-   [`../LSMSD-Project`](../LSMSD-Project) for setup and database dumps).
-2. MongoDB and Neo4j configured and populated as described there.
+   [`../gameHub-backend`](../gameHub-backend) for setup).
+2. MongoDB and Neo4j running (empty is fine — see the backend README for optionally importing
+   your own dump).
 
 ## Running
 
@@ -37,10 +38,8 @@ The app is available at `http://localhost:4200`. API calls go through the dev pr
 
 ## Test credentials
 
-Use a user from the MongoDB dump, e.g.:
-
-- Username: `Lunark`
-- Password: `jrmag6azycv`
+No dump is distributed with this project (see the backend README) — sign up a new account from
+the app itself to get a user to test with.
 
 ## Production build
 
