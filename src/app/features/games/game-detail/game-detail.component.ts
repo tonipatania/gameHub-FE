@@ -13,11 +13,14 @@ import {
   LikeChange,
   ReviewCardComponent,
 } from '../../../shared/components/review-card/review-card.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { ScorePickerComponent } from '../../../shared/components/score-picker/score-picker.component';
 import { scoreColor } from '../../../shared/utils/score';
 import { TranslationService } from '../../../core/services/translation.service';
 import { ToastService } from '../../../core/services/toast.service';
+
+const REVIEWS_PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-game-detail',
@@ -26,6 +29,7 @@ import { ToastService } from '../../../core/services/toast.service';
     PageLayoutComponent,
     BackButtonComponent,
     ReviewCardComponent,
+    PaginationComponent,
     LoadingSpinnerComponent,
     ScorePickerComponent,
   ],
@@ -159,7 +163,7 @@ import { ToastService } from '../../../core/services/toast.service';
                 </div>
               }
               <h2 class="gh-section-title mb-4">
-                {{ i18n.t('gameDetail.topReviewsTitle', { count: reviews().length }) }}
+                {{ i18n.t('gameDetail.topReviewsTitle', { count: totalReviews() }) }}
               </h2>
               @if (reviews().length === 0) {
                 <p class="text-slate-400">{{ i18n.t('gameDetail.noReviews') }}</p>
@@ -176,6 +180,16 @@ import { ToastService } from '../../../core/services/toast.service';
                     />
                   }
                 </div>
+                @if (totalPages() > 1) {
+                  <app-pagination
+                    class="mt-6"
+                    [page]="reviewPage()"
+                    [totalPages]="totalPages()"
+                    [disabled]="loadingReviews()"
+                    (prev)="goToReviewPage(reviewPage() - 1)"
+                    (next)="goToReviewPage(reviewPage() + 1)"
+                  />
+                }
               }
             </section>
           </div>
@@ -197,6 +211,10 @@ export class GameDetailComponent implements OnInit {
   readonly loading = signal(true);
   readonly game = signal<Game | null>(null);
   readonly reviews = signal<Review[]>([]);
+  readonly reviewPage = signal(0);
+  readonly totalPages = signal(0);
+  readonly totalReviews = signal(0);
+  readonly loadingReviews = signal(false);
   readonly inWishlist = signal(false);
   readonly submittingReview = signal(false);
   // risposte per recensione, caricate in blocco: le card mostrano "N risposte" senza aprire il thread
@@ -258,7 +276,7 @@ export class GameDetailComponent implements OnInit {
           this.submittingReview.set(false);
           this.toast.success(this.i18n.t('gameDetail.reviewPublished'));
           this.reviewForm.reset({ comment: '', userScore: 8 });
-          this.loadReviews();
+          this.loadReviews(0);
         },
         error: () => {
           this.submittingReview.set(false);
@@ -280,10 +298,10 @@ export class GameDetailComponent implements OnInit {
       next: (page) => {
         const game = page.content[0] ?? null;
         this.game.set(game);
-        this.reviews.set(game?.reviews ?? []);
-        this.pinFocusedReview();
-        this.loadReplyCounts();
         this.loading.set(false);
+        // le recensioni vengono dalla collection (paginate, solo quelle vere): l'elenco embedded
+        // nel gioco contiene un segnaposto vuoto per i giochi senza recensioni
+        if (game) this.loadReviews(0, true);
       },
       error: () => this.loading.set(false),
     });
@@ -296,12 +314,24 @@ export class GameDetailComponent implements OnInit {
     }
   }
 
-  private loadReviews(): void {
-    this.gameService.searchFilter({ name: this.gameName }, 0, 1).subscribe({
-      next: (page) => {
-        this.reviews.set(page.content[0]?.reviews ?? []);
+  goToReviewPage(page: number): void {
+    if (page < 0 || page >= this.totalPages()) return;
+    this.loadReviews(page);
+  }
+
+  private loadReviews(page = this.reviewPage(), pinFocused = false): void {
+    this.loadingReviews.set(true);
+    this.reviewService.getGameReviews(this.gameName, page, REVIEWS_PAGE_SIZE).subscribe({
+      next: (result) => {
+        this.reviews.set(result.content);
+        this.reviewPage.set(result.number);
+        this.totalPages.set(result.totalPages);
+        this.totalReviews.set(result.totalElements);
+        this.loadingReviews.set(false);
+        if (pinFocused) this.pinFocusedReview();
         this.loadReplyCounts();
       },
+      error: () => this.loadingReviews.set(false),
     });
   }
 

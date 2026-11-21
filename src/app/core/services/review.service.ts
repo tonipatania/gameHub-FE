@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { Page } from '../models/game.model';
 import { Review, ReviewCreate, ReviewReply } from '../models/review.model';
 
 @Injectable({ providedIn: 'root' })
@@ -14,6 +15,15 @@ export class ReviewService {
     return this.http.post(`${environment.apiUrl}/review/gameSelected/create`, review, {
       responseType: 'text',
     });
+  }
+
+  /** Recensioni vere di un gioco (le piu' votate prima), paginate. */
+  getGameReviews(title: string, page = 0, size = 10): Observable<Page<Review>> {
+    const params = new HttpParams()
+      .set('title', title)
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<Page<Review>>(`${environment.apiUrl}/review/game`, { params });
   }
 
   /** Una singola recensione: la pagina del gioco ne carica solo le piu' votate. */

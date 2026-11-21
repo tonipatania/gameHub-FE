@@ -76,9 +76,35 @@ describe('GameDetailComponent', () => {
     return fixture;
   }
 
+  const reviewPage = (
+    reviews: unknown[],
+    overrides: Partial<{ totalPages: number; totalElements: number; number: number }> = {},
+  ) => ({
+    content: reviews,
+    totalPages: overrides.totalPages ?? 1,
+    totalElements: overrides.totalElements ?? reviews.length,
+    size: 10,
+    number: overrides.number ?? 0,
+    first: true,
+    last: true,
+  });
+
+  // le recensioni non arrivano piu' dal gioco (la sua lista embedded contiene un segnaposto
+  // vuoto per i giochi senza recensioni) ma da /review/game, paginate
+  function flushReviewPage(
+    reviews: unknown[],
+    replyCounts: Record<string, number> = {},
+    overrides: Parameters<typeof reviewPage>[1] = {},
+  ) {
+    httpMock
+      .expectOne((r) => r.url === `${environment.apiUrl}/review/game`)
+      .flush(reviewPage(reviews, overrides));
+    flushReplyCounts(reviews, replyCounts);
+  }
+
   function flushGameLookup(page = gamePage(), replyCounts: Record<string, number> = {}) {
     httpMock.expectOne((r) => r.url === `${environment.apiUrl}/game/searchFilter`).flush(page);
-    flushReplyCounts(page.content[0]?.reviews ?? [], replyCounts);
+    if (page.content[0]) flushReviewPage(page.content[0].reviews ?? [], replyCounts);
   }
 
   // i conteggi delle risposte si chiedono solo se ci sono recensioni da contare
@@ -287,10 +313,7 @@ describe('GameDetailComponent', () => {
         likeCount: 0,
       },
     ];
-    httpMock
-      .expectOne((r) => r.url === `${environment.apiUrl}/game/searchFilter`)
-      .flush(gamePage({ reviews: reloaded }));
-    flushReplyCounts(reloaded);
+    flushReviewPage(reloaded);
 
     expect(fixture.componentInstance.submittingReview()).toBe(false);
     expect(toastSuccessSpy).toHaveBeenCalled();
@@ -347,21 +370,13 @@ describe('GameDetailComponent', () => {
 
   it('still shows the reviews when the reply counts cannot be loaded', () => {
     const fixture = create();
+    httpMock.expectOne((r) => r.url === `${environment.apiUrl}/game/searchFilter`).flush(gamePage());
     httpMock
-      .expectOne((r) => r.url === `${environment.apiUrl}/game/searchFilter`)
+      .expectOne((r) => r.url === `${environment.apiUrl}/review/game`)
       .flush(
-        gamePage({
-          reviews: [
-            {
-              id: 'r1',
-              title: 'Portal 2',
-              username: 'a',
-              comment: 'x',
-              userScore: 9,
-              likeCount: 1,
-            },
-          ],
-        }),
+        reviewPage([
+          { id: 'r1', title: 'Portal 2', username: 'a', comment: 'x', userScore: 9, likeCount: 1 },
+        ]),
       );
     httpMock
       .expectOne((r) => r.url === `${environment.apiUrl}/review/replies/counts`)
@@ -369,6 +384,53 @@ describe('GameDetailComponent', () => {
 
     expect(fixture.componentInstance.reviews().length).toBe(1);
     expect(fixture.componentInstance.replyCounts()).toEqual({});
+  });
+
+  it('shows zero reviews and the empty message when the game has none', () => {
+    const fixture = create();
+    // il gioco ha il segnaposto vuoto embedded del dump, ma /review/game non ha recensioni vere
+    flushGameLookup(gamePage({ reviews: [] }));
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.totalReviews()).toBe(0);
+    expect(el.querySelectorAll('app-review-card').length).toBe(0);
+    expect(el.textContent).toContain('(0)');
+    expect(el.querySelector('app-pagination')).toBeNull();
+  });
+
+  it('paginates the reviews and loads the requested page', () => {
+    const fixture = create();
+    const page1 = [
+      { id: 'r1', title: 'Portal 2', username: 'a', comment: 'x', userScore: 9, likeCount: 9 },
+    ];
+    httpMock.expectOne((r) => r.url === `${environment.apiUrl}/game/searchFilter`).flush(gamePage());
+    flushReviewPage(page1, {}, { totalPages: 3, totalElements: 25 });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.totalReviews()).toBe(25);
+    expect(el.textContent).toContain('(25)');
+    expect(el.querySelector('app-pagination')).toBeTruthy();
+
+    fixture.componentInstance.goToReviewPage(1);
+    const req = httpMock.expectOne((r) => r.url === `${environment.apiUrl}/review/game`);
+    expect(req.request.params.get('page')).toBe('1');
+    expect(req.request.params.get('title')).toBe('Portal 2');
+    req.flush(
+      reviewPage(
+        [{ id: 'r2', title: 'Portal 2', username: 'b', comment: 'y', userScore: 5, likeCount: 1 }],
+        { totalPages: 3, totalElements: 25, number: 1 },
+      ),
+    );
+    flushReplyCounts([{ id: 'r2' }]);
+
+    expect(fixture.componentInstance.reviewPage()).toBe(1);
+    expect(fixture.componentInstance.reviews()[0].id).toBe('r2');
+
+    // fuori intervallo: nessuna richiesta
+    fixture.componentInstance.goToReviewPage(3);
+    httpMock.expectNone((r) => r.url === `${environment.apiUrl}/review/game`);
   });
 
   it('the review form uses the score picker, defaulting to 8', () => {
