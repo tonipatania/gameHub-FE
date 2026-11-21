@@ -108,6 +108,25 @@ describe('LoginComponent', () => {
     expect(toastErrorSpy).toHaveBeenCalledWith(i18n.t('auth.login.emailNotConfirmed'));
   });
 
+  it('accepts an email address in place of the username', () => {
+    const fixture = create();
+    fixture.componentInstance.form.setValue({ username: 'mario@test.it', password: 'password1' });
+
+    expect(fixture.componentInstance.form.valid).toBe(true);
+  });
+
+  it('tells the user to wait when the login is rate limited (429)', () => {
+    const fixture = create();
+    fixture.componentInstance.form.setValue({ username: 'toni', password: 'password1' });
+
+    fixture.componentInstance.onSubmit();
+    httpMock
+      .expectOne(`${environment.apiUrl}/login`)
+      .flush({}, { status: 429, statusText: 'Too Many Requests' });
+
+    expect(toastErrorSpy).toHaveBeenCalledWith(i18n.t('auth.login.tooManyAttempts'));
+  });
+
   it('shows a connection error message when the request fails', () => {
     const fixture = create();
     fixture.componentInstance.form.setValue({ username: 'toni', password: 'password1' });

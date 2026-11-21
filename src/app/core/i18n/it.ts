@@ -40,8 +40,8 @@ export const it: Record<string, string> = {
 
   'auth.login.subtitle': 'Il social network per i videogiochi',
   'auth.login.heading': 'Accedi',
-  'auth.login.usernameLabel': 'Username',
-  'auth.login.usernamePlaceholder': 'Il tuo username',
+  'auth.login.usernameLabel': 'Username o email',
+  'auth.login.usernamePlaceholder': 'Il tuo username o la tua email',
   'auth.login.passwordLabel': 'Password',
   'auth.login.passwordHint': 'Tra 8 e 32 caratteri',
   'auth.login.submitLoading': 'Accesso...',
@@ -52,6 +52,7 @@ export const it: Record<string, string> = {
   'auth.login.emailNotConfirmed':
     'Account non confermato: controlla la tua email per completare la registrazione',
   'auth.login.authError': "Si è verificato un errore durante l'autenticazione",
+  'auth.login.tooManyAttempts': 'Troppi tentativi di accesso, riprova tra qualche minuto',
   'auth.login.connectionError': 'Errore di connessione al server',
   'auth.login.forgotPasswordLink': 'Password dimenticata?',
 

@@ -6,7 +6,6 @@ import { AuthService } from '../../../core/services/auth.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-shell.component';
 import { ToastService } from '../../../core/services/toast.service';
-import { USERNAME_PATTERN } from '../../../core/validators/password.validators';
 
 @Component({
   selector: 'app-login',
@@ -21,7 +20,8 @@ import { USERNAME_PATTERN } from '../../../core/validators/password.validators';
           <input
             formControlName="username"
             type="text"
-            maxlength="20"
+            maxlength="100"
+            autocomplete="username"
             class="gh-input"
             [placeholder]="i18n.t('auth.login.usernamePlaceholder')"
           />
@@ -76,12 +76,8 @@ export class LoginComponent {
   readonly form = this.fb.nonNullable.group({
     username: [
       '',
-      [
-        Validators.required,
-        Validators.minLength(3),
-        Validators.maxLength(20),
-        Validators.pattern(USERNAME_PATTERN),
-      ],
+      // username o email: nessun pattern, la forma esatta la verifica il backend
+      [Validators.required, Validators.maxLength(100)],
     ],
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(32)]],
   });
@@ -107,6 +103,8 @@ export class LoginComponent {
           // errorCode, tradotto lato client cosi' il messaggio segue la lingua dell'interfaccia
           // invece di quella hardcoded nel backend.
           this.toast.error(this.translateAuthError(err.error?.errorCode));
+        } else if (err.status === 429) {
+          this.toast.error(this.i18n.t('auth.login.tooManyAttempts'));
         } else if (err.status === 400) {
           // Validazione fallita (es. password troppo lunga): il backend risponde gia' in
           // italiano con un body testuale semplice.
