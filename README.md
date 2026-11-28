@@ -3,6 +3,9 @@
 Angular frontend for **GameHub**, a social network for video games, backed by the Spring Boot
 API in [`../gameHub-backend`](../gameHub-backend) (MongoDB + Neo4j).
 
+The project originated from a university assignment whose goal was to build a multi-database
+application, using each database for what it does best; see the backend README for details.
+
 ## Stack
 
 - Angular 22 (standalone components, SSR via `@angular/ssr`)
