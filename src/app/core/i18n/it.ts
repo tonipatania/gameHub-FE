@@ -58,8 +58,7 @@ export const it: Record<string, string> = {
   'auth.login.forgotPasswordLink': 'Password dimenticata?',
 
   'auth.signup.heading': 'Unisciti a',
-  'auth.signup.successMessage':
-    "Registrazione completata! Controlla la tua email per confermare l'account, poi accedi.",
+  'auth.signup.successMessage': 'Registrazione completata! Ora puoi accedere.',
   'auth.signup.nameLabel': 'Nome',
   'auth.signup.surnameLabel': 'Cognome',
   'auth.signup.usernameLabel': 'Username',
