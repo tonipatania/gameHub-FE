@@ -172,4 +172,96 @@ describe('ReviewService', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush('reply deleted');
   });
+
+  it('createReply with replyToId nests the reply under another reply', () => {
+    service.createReply('r1', 'Agreed', 'p1').subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/review/reply`);
+    expect(req.request.body).toEqual({ reviewId: 'r1', comment: 'Agreed', replyToId: 'p1' });
+    req.flush({});
+  });
+
+  it('getChildReplies asks for the replies under one reply', () => {
+    service.getChildReplies('p1').subscribe();
+
+    const req = httpMock.expectOne(
+      (r) => r.url === `${environment.apiUrl}/review/replies/children`,
+    );
+    expect(req.request.params.get('replyId')).toBe('p1');
+    req.flush([]);
+  });
+
+  it('getChildReplyCounts batches the ids and skips the call for an empty list', () => {
+    let empty: Record<string, number> | undefined;
+    service.getChildReplyCounts([]).subscribe((c) => (empty = c));
+    httpMock.expectNone((r) => r.url.includes('/replies/children/counts'));
+    expect(empty).toEqual({});
+
+    service.getChildReplyCounts(['p1', 'p2']).subscribe();
+    const req = httpMock.expectOne(
+      (r) => r.url === `${environment.apiUrl}/review/replies/children/counts`,
+    );
+    expect(req.request.params.getAll('ids')).toEqual(['p1', 'p2']);
+    req.flush({ p1: 2 });
+  });
+
+  it('editReply sends the new text with a PUT and returns the updated reply', () => {
+    let result: unknown;
+    service.editReply('p1', 'Fixed').subscribe((r) => (result = r));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/review/reply/p1`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ comment: 'Fixed' });
+    req.flush({ id: 'p1', comment: 'Fixed' });
+    expect(result).toEqual({ id: 'p1', comment: 'Fixed' });
+  });
+
+  it('likeReply POSTs the like, returns the updated reply and marks it as liked', () => {
+    expect(service.hasLikedReply('p1')).toBe(false);
+    let likeCount = 0;
+    service.likeReply('p1').subscribe((r) => (likeCount = r.likeCount));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/review/reply/p1/like`);
+    expect(req.request.method).toBe('POST');
+    req.flush({ id: 'p1', likeCount: 1 });
+
+    expect(likeCount).toBe(1);
+    expect(service.hasLikedReply('p1')).toBe(true);
+  });
+
+  it('unlikeReply DELETEs the like and clears the liked flag', () => {
+    service.likeReply('p1').subscribe();
+    httpMock.expectOne(`${environment.apiUrl}/review/reply/p1/like`).flush({ likeCount: 1 });
+
+    service.unlikeReply('p1').subscribe();
+    const req = httpMock.expectOne(`${environment.apiUrl}/review/reply/p1/like`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush({ id: 'p1', likeCount: 0 });
+
+    expect(service.hasLikedReply('p1')).toBe(false);
+  });
+
+  it('a refused like (own reply, deleted reply) leaves the liked flag untouched', () => {
+    service.likeReply('p1').subscribe({ error: () => undefined });
+
+    httpMock
+      .expectOne(`${environment.apiUrl}/review/reply/p1/like`)
+      .flush('nope', { status: 403, statusText: 'Forbidden' });
+
+    expect(service.hasLikedReply('p1')).toBe(false);
+  });
+
+  it('loadLikedReplies fills the set once per user and retries after a failure', () => {
+    service.loadLikedReplies('toni');
+    httpMock
+      .expectOne(`${environment.apiUrl}/review/replies/liked`)
+      .flush('boom', { status: 500, statusText: 'Server Error' });
+
+    service.loadLikedReplies('toni');
+    httpMock.expectOne(`${environment.apiUrl}/review/replies/liked`).flush(['p1', 'p2']);
+    expect(service.hasLikedReply('p2')).toBe(true);
+
+    service.loadLikedReplies('toni');
+    httpMock.expectNone(`${environment.apiUrl}/review/replies/liked`);
+  });
 });

@@ -1,4 +1,4 @@
-export type NotificationType = 'FOLLOW' | 'LIKE_REVIEW' | 'REPLY_REVIEW';
+export type NotificationType = 'FOLLOW' | 'LIKE_REVIEW' | 'REPLY_REVIEW' | 'LIKE_REPLY';
 
 /** Una notifica per l'utente autenticato: qualcuno ha fatto qualcosa che lo riguarda. */
 export interface NotificationItem {
@@ -10,7 +10,7 @@ export interface NotificationItem {
   gameName?: string;
   /** recensione coinvolta: assente per FOLLOW */
   reviewId?: string;
-  /** anteprima della recensione (LIKE_REVIEW) o della risposta (REPLY_REVIEW) */
+  /** anteprima della recensione (LIKE_REVIEW) o della risposta (REPLY_REVIEW, LIKE_REPLY) */
   excerpt?: string;
   read: boolean;
   createdAt: string;

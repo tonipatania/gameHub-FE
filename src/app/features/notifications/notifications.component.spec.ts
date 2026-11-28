@@ -110,6 +110,7 @@ describe('NotificationsComponent', () => {
         }),
         item({ id: 'b', type: 'LIKE_REVIEW', actor: 'lunark' }),
         item({ id: 'c', type: 'REPLY_REVIEW', actor: 'kai', excerpt: 'Concordo!' }),
+        item({ id: 'd', type: 'LIKE_REPLY', actor: 'mira' }),
       ]),
     );
     const t = text(fixture);
@@ -117,6 +118,7 @@ describe('NotificationsComponent', () => {
     expect(t).toContain('mira started following you');
     expect(t).toContain('lunark liked your review of Portal 2');
     expect(t).toContain('kai replied to your review of Portal 2');
+    expect(t).toContain('mira liked your reply on Portal 2');
     // l'anteprima della risposta e' visibile
     expect(t).toContain('Concordo!');
   });
@@ -159,6 +161,15 @@ describe('NotificationsComponent', () => {
 
   it('links a reply to the game page asking to open the thread', async () => {
     const fixture = await create(page([item({ type: 'REPLY_REVIEW' })]));
+    const link = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).find(
+      (a) => a.textContent?.includes('Read the reply'),
+    ) as HTMLAnchorElement;
+
+    expect(link.getAttribute('href')).toBe('/games/Portal%202?review=r1&thread=1');
+  });
+
+  it('links a like on a reply to the game page opening the thread, where the reply lives', async () => {
+    const fixture = await create(page([item({ type: 'LIKE_REPLY' })]));
     const link = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).find(
       (a) => a.textContent?.includes('Read the reply'),
     ) as HTMLAnchorElement;

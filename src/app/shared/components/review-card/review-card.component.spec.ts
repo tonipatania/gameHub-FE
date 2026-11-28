@@ -18,6 +18,17 @@ const baseReview: Review = {
 describe('ReviewCardComponent', () => {
   let httpMock: HttpTestingController;
 
+  /** Apertura del thread: risposte, conteggi dei figli (se ce ne sono) e like gia' messi dall'utente. */
+  function flushThread(replies: object[] = []): void {
+    httpMock.match(`${environment.apiUrl}/review/replies/liked`).forEach((req) => req.flush([]));
+    httpMock.expectOne((r) => r.url === `${environment.apiUrl}/review/replies`).flush(replies);
+    if (replies.length > 0) {
+      httpMock
+        .expectOne((r) => r.url === `${environment.apiUrl}/review/replies/children/counts`)
+        .flush({});
+    }
+  }
+
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
@@ -218,7 +229,7 @@ describe('ReviewCardComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.componentInstance.repliesOpen()).toBe(true);
-      httpMock.expectOne((r) => r.url === `${environment.apiUrl}/review/replies`).flush([]);
+      flushThread();
 
       fixture.componentInstance.repliesOpen.set(false);
       fixture.detectChanges();
@@ -263,7 +274,7 @@ describe('ReviewCardComponent', () => {
 
       fixture.componentInstance.repliesOpen.set(true);
       fixture.detectChanges();
-      httpMock.expectOne((r) => r.url === `${environment.apiUrl}/review/replies`).flush([]);
+      flushThread();
       fixture.detectChanges();
 
       expect(el.querySelector('app-review-replies')).toBeTruthy();
@@ -290,17 +301,17 @@ describe('ReviewCardComponent', () => {
 
       fixture.componentInstance.repliesOpen.set(true);
       fixture.detectChanges();
-      httpMock
-        .expectOne((r) => r.url === `${environment.apiUrl}/review/replies`)
-        .flush([
-          {
-            id: 'p1',
-            reviewId: 'r1',
-            username: 'other',
-            comment: 'Nice',
-            createdAt: new Date().toISOString(),
-          },
-        ]);
+      flushThread([
+        {
+          id: 'p1',
+          reviewId: 'r1',
+          username: 'other',
+          comment: 'Nice',
+          createdAt: new Date().toISOString(),
+          deleted: false,
+          likeCount: 0,
+        },
+      ]);
       fixture.detectChanges();
 
       const el = fixture.nativeElement as HTMLElement;

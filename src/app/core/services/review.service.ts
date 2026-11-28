@@ -10,6 +10,8 @@ export class ReviewService {
   private readonly http = inject(HttpClient);
   private readonly likedReviewIds = signal<ReadonlySet<string>>(new Set());
   private likedLoadedFor: string | null = null;
+  private readonly likedReplyIds = signal<ReadonlySet<string>>(new Set());
+  private likedRepliesLoadedFor: string | null = null;
 
   create(review: ReviewCreate): Observable<string> {
     return this.http.post(`${environment.apiUrl}/review/gameSelected/create`, review, {
@@ -31,11 +33,17 @@ export class ReviewService {
     return this.http.get<Review>(`${environment.apiUrl}/review/${encodeURIComponent(id)}`);
   }
 
-  // l'autore della risposta e' quello del token: qui non si manda nessuno username
-  createReply(reviewId: string, comment: string): Observable<ReviewReply> {
-    return this.http.post<ReviewReply>(`${environment.apiUrl}/review/reply`, { reviewId, comment });
+  // l'autore della risposta e' quello del token: qui non si manda nessuno username.
+  // `replyToId` (una risposta di qualsiasi livello) la mette in thread sotto quella risposta.
+  createReply(reviewId: string, comment: string, replyToId?: string): Observable<ReviewReply> {
+    return this.http.post<ReviewReply>(`${environment.apiUrl}/review/reply`, {
+      reviewId,
+      comment,
+      ...(replyToId ? { replyToId } : {}),
+    });
   }
 
+  /** Risposte di primo livello di una recensione, dalla piu' vecchia. */
   getReplies(reviewId: string): Observable<ReviewReply[]> {
     return this.http.get<ReviewReply[]>(`${environment.apiUrl}/review/replies`, {
       params: new HttpParams().set('reviewId', reviewId),
@@ -52,10 +60,69 @@ export class ReviewService {
     });
   }
 
+  /** Risposte di secondo livello sotto una risposta di primo livello, dalla piu' vecchia. */
+  getChildReplies(replyId: string): Observable<ReviewReply[]> {
+    return this.http.get<ReviewReply[]>(`${environment.apiUrl}/review/replies/children`, {
+      params: new HttpParams().set('replyId', replyId),
+    });
+  }
+
+  /** Numero di risposte di secondo livello per ogni risposta; gli id senza figli mancano. */
+  getChildReplyCounts(replyIds: string[]): Observable<Record<string, number>> {
+    if (replyIds.length === 0) return of({});
+    let params = new HttpParams();
+    for (const id of replyIds) params = params.append('ids', id);
+    return this.http.get<Record<string, number>>(
+      `${environment.apiUrl}/review/replies/children/counts`,
+      { params },
+    );
+  }
+
+  /** Solo l'autore, entro 15 minuti e mai su una risposta cancellata (il server decide). */
+  editReply(replyId: string, comment: string): Observable<ReviewReply> {
+    return this.http.put<ReviewReply>(
+      `${environment.apiUrl}/review/reply/${encodeURIComponent(replyId)}`,
+      { comment },
+    );
+  }
+
+  /** Cancellazione logica: la risposta resta come segnaposto e le risposte sotto restano. */
   deleteReply(replyId: string): Observable<string> {
     return this.http.delete(`${environment.apiUrl}/review/reply/${encodeURIComponent(replyId)}`, {
       responseType: 'text',
     });
+  }
+
+  hasLikedReply(replyId: string): boolean {
+    return this.likedReplyIds().has(replyId);
+  }
+
+  // come loadLikedReviews: una volta per utente, cosi i cuori restano pieni dopo un reload
+  loadLikedReplies(username: string): void {
+    if (this.likedRepliesLoadedFor === username) return;
+
+    this.likedRepliesLoadedFor = username;
+    this.likedReplyIds.set(new Set());
+    this.http.get<string[]>(`${environment.apiUrl}/review/replies/liked`).subscribe({
+      next: (ids) => this.likedReplyIds.set(new Set(ids)),
+      error: () => (this.likedRepliesLoadedFor = null),
+    });
+  }
+
+  /** La risposta aggiornata (likeCount nuovo); un like gia' presente non si conta due volte. */
+  likeReply(replyId: string): Observable<ReviewReply> {
+    return this.http
+      .post<ReviewReply>(
+        `${environment.apiUrl}/review/reply/${encodeURIComponent(replyId)}/like`,
+        null,
+      )
+      .pipe(tap(() => this.markReplyLiked(replyId, true)));
+  }
+
+  unlikeReply(replyId: string): Observable<ReviewReply> {
+    return this.http
+      .delete<ReviewReply>(`${environment.apiUrl}/review/reply/${encodeURIComponent(replyId)}/like`)
+      .pipe(tap(() => this.markReplyLiked(replyId, false)));
   }
 
   hasLiked(reviewId: string): boolean {
@@ -112,6 +179,18 @@ export class ReviewService {
 
   private likeParams(username: string, reviewId: string): HttpParams {
     return new HttpParams().set('username', username).set('id', reviewId);
+  }
+
+  private markReplyLiked(replyId: string, liked: boolean): void {
+    this.likedReplyIds.update((ids) => {
+      const updated = new Set(ids);
+      if (liked) {
+        updated.add(replyId);
+      } else {
+        updated.delete(replyId);
+      }
+      return updated;
+    });
   }
 
   private markLiked(reviewId: string, liked: boolean): void {

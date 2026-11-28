@@ -119,7 +119,7 @@ const PAGE_SIZE = 15;
                         class="gh-btn gh-btn-soft gh-btn-sm"
                       >
                         {{
-                          item.type === 'REPLY_REVIEW'
+                          opensThread(item)
                             ? i18n.t('notifications.viewReply')
                             : i18n.t('notifications.viewReview')
                         }}
@@ -206,13 +206,20 @@ export class NotificationsComponent implements OnInit {
         return this.i18n.t('notifications.likeReview', { game: item.gameName ?? '' });
       case 'REPLY_REVIEW':
         return this.i18n.t('notifications.replyReview', { game: item.gameName ?? '' });
+      case 'LIKE_REPLY':
+        return this.i18n.t('notifications.likeReply', { game: item.gameName ?? '' });
     }
   }
 
-  /** Per una risposta la pagina del gioco apre subito il thread, per un like evidenzia la card. */
+  /** Una risposta (o il like a una risposta) vive nel thread: la pagina del gioco lo apre subito. */
+  opensThread(item: NotificationItem): boolean {
+    return item.type === 'REPLY_REVIEW' || item.type === 'LIKE_REPLY';
+  }
+
+  /** Per le risposte la pagina del gioco apre subito il thread, per un like evidenzia la card. */
   reviewParams(item: NotificationItem): Record<string, string> {
     const params: Record<string, string> = { review: item.reviewId ?? '' };
-    if (item.type === 'REPLY_REVIEW') params['thread'] = '1';
+    if (this.opensThread(item)) params['thread'] = '1';
     return params;
   }
 
